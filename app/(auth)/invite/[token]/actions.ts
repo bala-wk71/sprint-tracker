@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 
 export type AcceptResult =
   | { ok: true; ownerId: string; reviewerId: string }
@@ -13,9 +13,7 @@ export async function acceptInvite(token: string): Promise<AcceptResult> {
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
   // The accept_invite RPC was added in migration 011 and isn't yet in the

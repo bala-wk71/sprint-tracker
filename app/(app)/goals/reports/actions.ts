@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { format } from "date-fns";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { getWeekStartDay, todayIsoLocal } from "@/lib/dates";
 import { generateJson } from "@/lib/ai/gemini";
 import { getReportPrompt, proposalSchema, reportResponseSchema, reportWordsSchema, type WrittenPeriod } from "@/lib/ai/reports";
@@ -28,9 +28,7 @@ const REPORT_THINKING_BUDGET = 1024;
 
 async function ctxOrNull() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, userId: user.id } : null;
 }
 type Ctx = NonNullable<Awaited<ReturnType<typeof ctxOrNull>>>;

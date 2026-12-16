@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { awardTrackedXp } from "@/lib/gamification";
 import { getWeekStartDay, todayIsoLocal } from "@/lib/dates";
 import { weekStartIsoOf } from "@/lib/week";
@@ -28,9 +28,7 @@ export async function checkInOnGoal(input: z.input<typeof checkInSchema>): Promi
   const v = parsed.data;
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return { ok: false, error: "You're signed out. Sign in and try again." };
 
   const { data: goal } = await supabase

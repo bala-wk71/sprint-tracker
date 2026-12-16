@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { generateJson, generateResponse } from "@/lib/ai/gemini";
 import {
   ACTION_ITEMS_RESPONSE_SCHEMA,
@@ -37,9 +37,7 @@ function todayLabel(): string {
 
 async function loadPageForAi(pageId: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return { ok: false as const, error: "Not authenticated" };
 
   const [{ data: page }, { data: allRows }, { data: tasks }] =

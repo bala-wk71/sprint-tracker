@@ -47,10 +47,11 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Refresh the session - important for Server Components
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refresh the session - important for Server Components. getClaims()
+  // verifies the token locally (asymmetric signing keys), so unlike getUser()
+  // it adds no round trip to Supabase Auth in front of every request.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? claimsData.claims : null;
 
   // Redirect unauthenticated users to login (except public routes)
   const isPublicRoute =
@@ -58,12 +59,18 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/invite") ||
     request.nextUrl.pathname.startsWith("/callback") ||
     request.nextUrl.pathname.startsWith("/api/") ||
+    // OAuth discovery for the MCP endpoint is fetched without a session.
+    request.nextUrl.pathname.startsWith("/.well-known/") ||
     // The install manifest is fetched without credentials.
     request.nextUrl.pathname === "/manifest.webmanifest";
 
   if (!user && !isPublicRoute && request.nextUrl.pathname !== "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
+    // Come back here after signing in (the OAuth consent page needs this:
+    // its authorization_id would otherwise be lost).
+    url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 
