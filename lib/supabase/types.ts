@@ -2071,6 +2071,63 @@ export type Database = {
           },
         ]
       }
+      daily_vitals: {
+        Row: {
+          id: string
+          owner_id: string
+          log_date: string
+          steps: number | null
+          resting_hr: number | null
+          avg_hr: number | null
+          max_hr: number | null
+          sleep_minutes: number | null
+          spo2_pct: number | null
+          active_kcal: number | null
+          distance_km: number | null
+          stress: number | null
+          notes: string | null
+          source: "manual" | "mcp" | "import"
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          log_date: string
+          steps?: number | null
+          resting_hr?: number | null
+          avg_hr?: number | null
+          max_hr?: number | null
+          sleep_minutes?: number | null
+          spo2_pct?: number | null
+          active_kcal?: number | null
+          distance_km?: number | null
+          stress?: number | null
+          notes?: string | null
+          source?: "manual" | "mcp" | "import"
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          owner_id?: string
+          log_date?: string
+          steps?: number | null
+          resting_hr?: number | null
+          avg_hr?: number | null
+          max_hr?: number | null
+          sleep_minutes?: number | null
+          spo2_pct?: number | null
+          active_kcal?: number | null
+          distance_km?: number | null
+          stress?: number | null
+          notes?: string | null
+          source?: "manual" | "mcp" | "import"
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       water_logs: {
         Row: {
           id: string
