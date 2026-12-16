@@ -1,12 +1,31 @@
 import { createServerClient } from "@supabase/ssr";
-import type { UserAppMetadata, UserMetadata } from "@supabase/supabase-js";
+import {
+  createClient as createSupabaseClient,
+  type UserAppMetadata,
+  type UserMetadata,
+} from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { Database } from "./types";
+import { bearerContext } from "./requestAuth";
 
 // Memoized per request: every server component / helper in a render pass
 // shares one client instead of constructing its own.
 export const createClient = cache(async () => {
+  // MCP calls carry the user's access token instead of a session cookie:
+  // send it with every query so RLS sees the same user.
+  const bearer = bearerContext();
+  if (bearer) {
+    return createSupabaseClient<Database>(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      {
+        global: { headers: { Authorization: `Bearer ${bearer.token}` } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      }
+    );
+  }
+
   const cookieStore = await cookies();
 
   return createServerClient<Database>(
@@ -45,6 +64,10 @@ export type AppUser = {
 // network round trip to Supabase Auth; getUser() cost one on every page,
 // action and API call. It still refreshes a session that is about to expire.
 export const getUser = cache(async (): Promise<AppUser | null> => {
+  // The MCP endpoint has already verified its bearer token.
+  const bearer = bearerContext();
+  if (bearer) return bearer.user;
+
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const claims = data?.claims;
