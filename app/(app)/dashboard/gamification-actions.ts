@@ -10,6 +10,7 @@ import {
   type GamificationStats,
 } from "@/lib/gamification";
 import { getWeekStartDay, todayIsoLocal } from "@/lib/dates";
+import { resolveWagers, type ResolveWagersResult } from "./wager-actions";
 
 /**
  * Recomputes achievements from history and persists any new unlocks.
@@ -168,4 +169,33 @@ export async function applyXpDecay(): Promise<XpDecayResult> {
   } catch {
     return EMPTY_DECAY;
   }
+}
+
+// ----------------------------------------------------------------------
+// App-open settlement
+// ----------------------------------------------------------------------
+
+export type SettleOnOpenResult = {
+  decay: XpDecayResult;
+  wagers: ResolveWagersResult;
+  newlyUnlocked: string[];
+};
+
+/**
+ * Everything the app settles when it opens, in one request: decay first (so
+ * the wager reads a post-bleed balance), then wagers, then achievements (a
+ * wager payout can unlock one).
+ *
+ * These used to be three separate Server Actions fired from the layout.
+ * Next.js runs Server Actions one at a time and holds navigations behind
+ * them, so three round trips from a phone made the first tap after opening
+ * the app feel stuck.
+ */
+export async function settleOnOpen(): Promise<SettleOnOpenResult> {
+  const decay = await applyXpDecay();
+  const wagers = await resolveWagers();
+  const { newlyUnlocked } = await syncAchievements().catch(() => ({
+    newlyUnlocked: [] as string[],
+  }));
+  return { decay, wagers, newlyUnlocked };
 }
