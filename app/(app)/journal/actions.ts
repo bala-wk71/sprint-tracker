@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { awardXp } from "@/lib/gamification";
 import { todayIsoLocal } from "@/lib/dates";
 import { JOURNAL_MOOD_VALUES } from "@/lib/journal/constants";
@@ -29,9 +29,7 @@ export type JournalEntryInput = z.input<typeof entrySchema>;
 
 async function getUserOrFail() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, user } : null;
 }
 

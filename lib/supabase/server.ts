@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import type { UserAppMetadata, UserMetadata } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { cache } from "react";
 import type { Database } from "./types";
@@ -31,12 +32,27 @@ export const createClient = cache(async () => {
   );
 });
 
-// Memoized per request: layout, page, and nested components all trigger a
-// single network round trip to Supabase Auth instead of one each.
-export const getUser = cache(async () => {
+/** The signed-in user, as read from their verified access token. */
+export type AppUser = {
+  id: string;
+  email: string | undefined;
+  user_metadata: UserMetadata;
+  app_metadata: UserAppMetadata;
+};
+
+// Memoized per request. getClaims() verifies the access token's signature
+// locally against the project's cached public keys (ES256), so this costs no
+// network round trip to Supabase Auth; getUser() cost one on every page,
+// action and API call. It still refreshes a session that is about to expire.
+export const getUser = cache(async (): Promise<AppUser | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
+  return {
+    id: claims.sub,
+    email: claims.email,
+    user_metadata: claims.user_metadata ?? {},
+    app_metadata: claims.app_metadata ?? {},
+  };
 });

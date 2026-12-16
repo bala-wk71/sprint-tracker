@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { awardTrackedXp } from "@/lib/gamification";
 import { WEEK_HOURS } from "@/lib/constants";
 import { getWeekStartDay, todayIsoLocal } from "@/lib/dates";
@@ -58,9 +58,7 @@ export async function createSprintWithTasks(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) {
     return { ok: false, error: "Not authenticated" };
   }
@@ -136,9 +134,7 @@ export async function createSprintWithTasks(
 
 export async function deleteSprint(sprintId: string): Promise<ActionResult> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
   const { error } = await supabase
@@ -171,9 +167,7 @@ export async function rolloverSprint(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
   const weekStart = weekStartIsoOf(newWeekStart, await getWeekStartDay());

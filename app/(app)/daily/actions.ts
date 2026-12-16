@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { awardTimeLogXp, awardXp } from "@/lib/gamification";
 import { getWeekStartDay, nowLocal } from "@/lib/dates";
 import { weekStartIsoOf } from "@/lib/week";
@@ -29,9 +29,7 @@ const priorityStatus = z.enum(["pending", "done", "partial", "missed"]);
 
 async function getUserOrFail() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, user } : null;
 }
 

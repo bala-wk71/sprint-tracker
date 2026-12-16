@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { endOfMonth, format, startOfMonth, subMonths } from "date-fns";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { generateResponse } from "@/lib/ai/gemini";
 import { buildLookBackContext, getLookBackPrompt } from "@/lib/ai/goals";
 import type { AiPersona } from "@/lib/ai/prompts";
@@ -17,9 +17,7 @@ import { todayIsoLocal } from "@/lib/dates";
  */
 export async function POST() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const todayIso = await todayIsoLocal();

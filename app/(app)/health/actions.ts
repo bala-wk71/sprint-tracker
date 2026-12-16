@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { awardXp } from "@/lib/gamification";
 import { readHealthProfile } from "@/lib/health/profile";
 import { todayIsoLocal } from "@/lib/dates";
@@ -15,9 +15,7 @@ const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Invalid date");
 
 async function getUserOrFail() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, user } : null;
 }
 

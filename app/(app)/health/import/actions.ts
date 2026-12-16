@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
 import { parseFitnotesCsv } from "@/lib/health/fitnotesCsv";
 import { parseFitdaysCsv, type ColumnMapping } from "@/lib/health/fitdaysCsv";
@@ -19,9 +19,7 @@ const csvSchema = z.string().min(10).max(MAX_CSV_BYTES);
 
 async function getUserOrFail() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, user } : null;
 }
 

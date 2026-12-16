@@ -47,10 +47,11 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Refresh the session - important for Server Components
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refresh the session - important for Server Components. getClaims()
+  // verifies the token locally (asymmetric signing keys), so unlike getUser()
+  // it adds no round trip to Supabase Auth in front of every request.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const user = claimsData?.claims?.sub ? claimsData.claims : null;
 
   // Redirect unauthenticated users to login (except public routes)
   const isPublicRoute =
