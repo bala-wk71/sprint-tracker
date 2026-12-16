@@ -59,12 +59,18 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname.startsWith("/invite") ||
     request.nextUrl.pathname.startsWith("/callback") ||
     request.nextUrl.pathname.startsWith("/api/") ||
+    // OAuth discovery for the MCP endpoint is fetched without a session.
+    request.nextUrl.pathname.startsWith("/.well-known/") ||
     // The install manifest is fetched without credentials.
     request.nextUrl.pathname === "/manifest.webmanifest";
 
   if (!user && !isPublicRoute && request.nextUrl.pathname !== "/") {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
+    // Come back here after signing in (the OAuth consent page needs this:
+    // its authorization_id would otherwise be lost).
+    url.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
     return NextResponse.redirect(url);
   }
 
