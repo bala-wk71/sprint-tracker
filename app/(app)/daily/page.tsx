@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { format } from "date-fns";
 import { Check, Lock, MessageSquare, Moon, Sunrise, Timer, type LucideIcon } from "lucide-react";
 import { createClient, getUser } from "@/lib/supabase/server";
@@ -53,7 +54,14 @@ export default async function DailyPage({
   // Daily log (may not exist yet), this week's sprint, (today only) the goals
   // the day's work is meant to serve, and the wrap-up's body and goals step
   // while the day is still open, fetched in parallel.
-  const [{ data: dailyLog }, { data: sprint }, goalsGlance, wrapupBody] = await Promise.all([
+  const isToday = date === todayIso;
+  const [
+    { data: dailyLog },
+    { data: sprint },
+    goalsGlance,
+    wrapupBody,
+    weekEntriesRes,
+  ] = await Promise.all([
     supabase
       .from("daily_logs")
       .select(
@@ -70,16 +78,27 @@ export default async function DailyPage({
       .maybeSingle(),
     date === todayIso ? loadGoalsGlance(supabase, user.id, todayIso) : null,
     readOnly ? null : loadWrapupBody(supabase, user.id, date, todayIso, weekStart),
+    // This week's hours per task, for the focus suggestions and the timer.
+    // Fetched up front rather than after the sprint arrives, which cost the
+    // page one more sequential round trip.
+    isToday
+      ? supabase
+          .from("time_entries")
+          .select("task_id, duration_hours, daily_logs!inner(log_date)")
+          .eq("owner_id", user.id)
+          .gte("daily_logs.log_date", weekStart)
+          .lte("daily_logs.log_date", addDaysIso(weekStart, 6))
+      : null,
   ]);
 
-  // Priorities, time entries, and comments depend on the log existing.
+  // Priorities and time entries depend on the log existing. Comments stream
+  // in separately (see DayComments) so they don't hold up the page.
   let morningPriorities: MorningPriority[] = [];
   let eveningPriorities: EveningPriority[] = [];
   let timeEntries: DisplayTimeEntry[] = [];
-  let dayComments: Awaited<ReturnType<typeof loadComments>> = [];
 
   if (dailyLog) {
-    const [{ data: priorityRows }, { data: entryRows }, comments] =
+    const [{ data: priorityRows }, { data: entryRows }] =
       await Promise.all([
         supabase
           .from("priorities")
@@ -94,10 +113,7 @@ export default async function DailyPage({
           .eq("daily_log_id", dailyLog.id)
           .order("start_time", { ascending: true, nullsFirst: false })
           .order("created_at", { ascending: true }),
-        loadComments("daily_log", dailyLog.id),
       ]);
-
-    dayComments = comments;
 
     morningPriorities = (priorityRows ?? []).map((p) => ({
       position: p.position,
@@ -142,14 +158,9 @@ export default async function DailyPage({
   let focusTasks: FocusTask[] = [];
   // Per-task hours for the focus timer: today and so far this week.
   const timerTasks: TimerTaskProgress[] = [];
-  if (date === todayIso && sprint && (sprint.tasks ?? []).length > 0) {
+  if (isToday && sprint && (sprint.tasks ?? []).length > 0) {
     const elapsedDays = elapsedDaysInWeek(weekStart, todayIso);
-    const { data: weekEntries } = await supabase
-      .from("time_entries")
-      .select("task_id, duration_hours, daily_logs!inner(log_date)")
-      .eq("owner_id", user.id)
-      .gte("daily_logs.log_date", weekStart)
-      .lte("daily_logs.log_date", addDaysIso(weekStart, 6));
+    const weekEntries = weekEntriesRes?.data;
 
     const hoursByTask = new Map<string, number>();
     for (const e of weekEntries ?? []) {
@@ -329,17 +340,34 @@ export default async function DailyPage({
             title="Feedback"
             subtitle="Comments from you and your reviewers"
           />
-          <CommentThread
-            targetType="daily_log"
-            targetId={dailyLog.id}
-            ownerId={user.id}
-            currentUserId={user.id}
-            initialComments={dayComments}
-            revalidatePaths={["/daily"]}
-          />
+          <Suspense
+            fallback={<div className="h-20 animate-pulse rounded-lg bg-muted/40" />}
+          >
+            <DayComments dailyLogId={dailyLog.id} userId={user.id} />
+          </Suspense>
         </section>
       )}
     </div>
+  );
+}
+
+async function DayComments({
+  dailyLogId,
+  userId,
+}: {
+  dailyLogId: string;
+  userId: string;
+}) {
+  const comments = await loadComments("daily_log", dailyLogId);
+  return (
+    <CommentThread
+      targetType="daily_log"
+      targetId={dailyLogId}
+      ownerId={userId}
+      currentUserId={userId}
+      initialComments={comments}
+      revalidatePaths={["/daily"]}
+    />
   );
 }
 
