@@ -9,6 +9,8 @@ export const THEME_IDS = [
   "retro",
   "pastel",
   "minimal",
+  // A birthday gift: only Nikita's account is offered it (see lib/love.ts).
+  "nikita",
 ] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 
@@ -21,7 +23,7 @@ export const COMPACT_THEMES: readonly ThemeId[] = [
 ];
 
 /** Themes with dark surfaces (charts and `dark:` utilities follow these). */
-export const DARK_THEMES: readonly ThemeId[] = ["dark", "jarvis", "retro"];
+export const DARK_THEMES: readonly ThemeId[] = ["dark", "jarvis", "retro", "nikita"];
 
 /** Cookie the server reads so it can pick the right Home layout. */
 export const THEME_COOKIE = "st-theme";
@@ -44,6 +46,8 @@ export type ThemeMeta = {
   blurb: string;
   /** Swatch colours for the picker: background, card, accent, second accent. */
   swatch: readonly [string, string, string, string];
+  /** Shown in the picker only to the one account it was made for. */
+  private?: boolean;
 };
 
 export const THEMES: readonly ThemeMeta[] = [
@@ -82,6 +86,13 @@ export const THEMES: readonly ThemeMeta[] = [
     name: "Minimal",
     blurb: "Just the app. No cards, no game layer.",
     swatch: ["#FFFFFF", "#F5F5F5", "#111111", "#6B6B6B"],
+  },
+  {
+    id: "nikita",
+    name: "Nikita",
+    blurb: "Christmas, birthday and love. Made just for you.",
+    swatch: ["#2A0A16", "#3D1124", "#FF8FAB", "#E7B85B"],
+    private: true,
   },
 ];
 
@@ -216,5 +227,27 @@ export const VOCAB: Record<ThemeId, Vocab> = {
     lossDetail: "",
     levelUp: (n) => `Level ${n}`,
     badge: "Badge",
+  },
+  nikita: {
+    ...base,
+    home: "Home",
+    today: "Our day",
+    todo: "To-dos",
+    greeting: "Hi, birthday girl",
+    steps: "Your day",
+    checkin: "Good morning, birthday girl",
+    timeLog: "Time well spent",
+    wrapup: "Wind down",
+    week: "Your week",
+    budgetLeft: "left to spoil yourself",
+    nextBadge: "Next surprise",
+    level: "Level",
+    xp: "kisses",
+    start: "Let's go",
+    gain: (n) => `+${n} kisses`,
+    loss: (n) => `${n} kisses slipped away`,
+    lossDetail: "A quick log today brings them back.",
+    levelUp: (n, title) => `Level ${n} · ${title}. Proud of you.`,
+    badge: "A surprise for you",
   },
 };

@@ -4,6 +4,7 @@ import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { THEMES } from "@/lib/themes";
 import { useAppTheme } from "@/lib/hooks/useAppTheme";
+import { useLoveRole } from "@/components/love/LoveProvider";
 
 /**
  * The six themes as tappable swatches. `compact` is the header menu version;
@@ -17,6 +18,8 @@ export function ThemePicker({
   onPick?: () => void;
 }) {
   const { theme, mounted, setTheme } = useAppTheme();
+  const role = useLoveRole();
+  const themes = THEMES.filter((t) => !t.private || role === "recipient");
 
   return (
     <div
@@ -27,7 +30,7 @@ export function ThemePicker({
         compact ? "grid-cols-1" : "grid-cols-2 sm:grid-cols-3"
       )}
     >
-      {THEMES.map((t) => {
+      {themes.map((t) => {
         const active = mounted && theme === t.id;
         return (
           <button

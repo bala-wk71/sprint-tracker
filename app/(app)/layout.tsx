@@ -8,6 +8,8 @@ import { levelFromXp } from "@/lib/gamification";
 import { XpToaster } from "@/components/shared/XpToaster";
 import { AchievementSync } from "@/components/dashboard/AchievementSync";
 import { MascotOverlay } from "@/components/dashboard/MascotOverlay";
+import { LoveProvider } from "@/components/love/LoveProvider";
+import { loveRole } from "@/lib/love";
 
 export default async function AppLayout({
   children,
@@ -50,6 +52,7 @@ export default async function AppLayout({
   return (
     // The focus timer lives above every page so it keeps running, alerting
     // and logging while you move around the app.
+    <LoveProvider role={loveRole(user.email)}>
     <FocusTimerProvider>
       <div className="flex min-h-dvh">
         <Sidebar user={sidebarUser} isReviewer={(reviewingCount ?? 0) > 0} />
@@ -80,5 +83,6 @@ export default async function AppLayout({
         <AchievementSync />
       </div>
     </FocusTimerProvider>
+    </LoveProvider>
   );
 }

@@ -558,3 +558,78 @@ html.retro .home [data-gamified] .bg-muted {
   outline: 2px solid hsl(var(--primary));
 }
 html.retro .home [data-gamified] .bg-primary { background: hsl(140 100% 58%); }
+
+/* ===================================================================== */
+/* Nikita: a birthday gift. Christmas, birthday and love: wine red,       */
+/* holly green, gold, a serif with a soft italic. Offered to one account. */
+/* ===================================================================== */
+html.nikita {
+  color-scheme: dark;
+  --background: 339 62% 10%;
+  --foreground: 27 100% 97%;
+  --card: 334 57% 15%;
+  --card-foreground: 27 100% 97%;
+  --popover: 334 57% 15%;
+  --popover-foreground: 27 100% 97%;
+  --primary: 345 100% 78%;
+  --primary-foreground: 337 59% 14%;
+  --secondary: 334 45% 20%;
+  --secondary-foreground: 27 100% 97%;
+  --muted: 334 45% 20%;
+  --muted-foreground: 343 64% 86%;
+  --accent: 154 45% 17%;
+  --accent-foreground: 146 33% 85%;
+  --destructive: 14 100% 66%;
+  --destructive-foreground: 337 59% 14%;
+  --border: 334 51% 28%;
+  --input: 334 51% 30%;
+  --ring: 40 74% 63%;
+  --radius: 1rem;
+
+  --strong-signal: 146 45% 62%;
+  --weak-signal: 42 85% 64%;
+  --strong-noise: 270 70% 78%;
+  --weak-noise: 350 90% 70%;
+  --personal: 205 85% 72%;
+  --progress-good: 146 45% 62%;
+  --progress-warning: 42 85% 64%;
+  --progress-danger: 350 90% 70%;
+
+  --app-font: var(--font-dm-sans);
+  --app-display: var(--font-fraunces);
+}
+
+html.nikita body {
+  background:
+    radial-gradient(700px 420px at 85% -10%, hsl(345 100% 78% / 0.14), transparent 70%),
+    radial-gradient(600px 400px at 0% 110%, hsl(154 45% 30% / 0.22), transparent 70%),
+    radial-gradient(circle at 20% 30%, hsl(27 100% 97% / 0.35) 0 1px, transparent 1.5px) 0 0 / 140px 140px,
+    radial-gradient(circle at 70% 80%, hsl(40 74% 63% / 0.35) 0 1px, transparent 1.5px) 0 0 / 190px 190px,
+    hsl(var(--background));
+  background-attachment: fixed;
+}
+
+html.nikita :is(h1, h2, h3) {
+  font-family: var(--app-display), Georgia, serif;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+html.nikita :is(div, section, article, a, li, form)[class~="bg-card"][class*="rounded-"] {
+  border-color: hsl(334 51% 28%);
+  border-radius: 20px;
+}
+
+html.nikita :is(button, a)[class~="bg-primary"] {
+  border-radius: 14px;
+  font-weight: 700;
+}
+
+/* The Kiss Bank's beating heart and flickering candles. */
+@keyframes love-beat { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes love-flicker { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+.love-beat { animation: love-beat 1.8s ease-in-out infinite; transform-origin: center; }
+.love-flicker { animation: love-flicker 1.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .love-beat, .love-flicker { animation: none; }
+}

@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import {
   Baloo_2,
+  DM_Sans,
+  Fraunces,
   Geist,
   Geist_Mono,
   Nunito,
@@ -59,6 +61,18 @@ const nunito = Nunito({
   preload: false,
 });
 
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  preload: false,
+});
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
+  subsets: ["latin"],
+  preload: false,
+});
+
 export const metadata: Metadata = {
   title: "Sprint Tracker",
   description: "Weekly sprint planning and productivity tracking",
@@ -80,6 +94,8 @@ const fontVars = [
   pixelify,
   baloo,
   nunito,
+  fraunces,
+  dmSans,
 ]
   .map((f) => f.variable)
   .join(" ");

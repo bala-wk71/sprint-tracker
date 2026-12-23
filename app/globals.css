@@ -2,7 +2,7 @@
 @import "./themes.css";
 
 /* Jarvis and Retro are dark-surfaced, so `dark:` utilities apply there too. */
-@custom-variant dark (&:is(.dark *, .jarvis *, .retro *));
+@custom-variant dark (&:is(.dark *, .jarvis *, .retro *, .nikita *));
 
 /* ===== Color Palette ===== */
 :root {
@@ -75,7 +75,8 @@
 
 .dark,
 .jarvis,
-.retro {
+.retro,
+.nikita {
   --viz-strong-signal: #199e70;
   --viz-weak-signal: #c98500;
   --viz-strong-noise: #9085e9;

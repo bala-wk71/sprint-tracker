@@ -2071,6 +2071,66 @@ export type Database = {
           },
         ]
       }
+      kiss_ledger: {
+        Row: {
+          id: string
+          recipient_id: string
+          kind: string
+          amount: number
+          note: string
+          dedupe_key: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          recipient_id: string
+          kind: string
+          amount: number
+          note: string
+          dedupe_key?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          recipient_id?: string
+          kind?: string
+          amount?: number
+          note?: string
+          dedupe_key?: string | null
+          created_at?: string
+        }
+        Relationships: []
+      }
+      birthday_wishes: {
+        Row: {
+          id: string
+          recipient_id: string
+          slot: number
+          wish: string | null
+          used_at: string | null
+          expires_at: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          recipient_id: string
+          slot: number
+          wish?: string | null
+          used_at?: string | null
+          expires_at: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          recipient_id?: string
+          slot?: number
+          wish?: string | null
+          used_at?: string | null
+          expires_at?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       water_logs: {
         Row: {
           id: string

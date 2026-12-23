@@ -24,6 +24,8 @@ import { BodyAndGoals } from "./wrapup/BodyAndGoals";
 import { loadWrapupBody } from "./wrapup/load";
 import { CommentThread } from "@/components/comments/CommentThread";
 import { loadComments } from "@/components/comments/loadComments";
+import { LoveBanner } from "@/components/love/LoveBanner";
+import { loveRole } from "@/lib/love";
 
 type SearchParams = Promise<{ date?: string }>;
 
@@ -207,8 +209,11 @@ export default async function DailyPage({
     .filter((e) => e.task_category !== null && e.task_category !== "personal")
     .reduce((sum, e) => sum + e.duration_hours, 0);
 
+  const love = loveRole(user.email);
+
   return (
     <div className="space-y-6">
+      {love && date === todayIso && <LoveBanner role={love} />}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-foreground">
