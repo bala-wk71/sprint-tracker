@@ -30,9 +30,12 @@ function cleaned(d: MilestoneDraft): MilestoneDraft {
  */
 export function SuggestMilestonesButton({
   goalId,
+  maxDate,
   onAccept,
 }: {
   goalId: string;
+  /** The goal's end date (YYYY-MM-DD): edited dates can't go past it. */
+  maxDate?: string;
   onAccept: (drafts: MilestoneDraft[]) => Promise<void> | void;
 }) {
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -67,7 +70,7 @@ export function SuggestMilestonesButton({
     setRows((rs) => rs && rs.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   const selected = (rows ?? []).filter((r) => r.include);
-  const blocked = selected.some((r) => draftProblem(r.draft));
+  const blocked = selected.some((r) => draftProblem(r.draft, maxDate));
 
   const accept = async () => {
     setSaving(true);
@@ -124,6 +127,7 @@ export function SuggestMilestonesButton({
                   draft={r.draft}
                   include={r.include}
                   todayIso={todayIso}
+                  maxIso={maxDate}
                   onChange={(draft) => update(i, { draft })}
                   onToggle={(include) => update(i, { include })}
                 />

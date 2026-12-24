@@ -15,9 +15,10 @@ const KINDS: { value: MilestoneKind; label: string }[] = [
 const toNum = (v: string): number | undefined => (v.trim() === "" || Number.isNaN(Number(v)) ? undefined : Number(v));
 
 /** What stops a draft from being added, or null when it's ready. */
-export function draftProblem(d: MilestoneDraft): string | null {
+export function draftProblem(d: MilestoneDraft, maxIso?: string): string | null {
   if (!d.title.trim()) return "Needs a title.";
   if (!d.target_date) return "Needs a date.";
+  if (maxIso && d.target_date > maxIso) return "Due by the goal's end date.";
   if (d.kind === "number" && d.target_value === undefined) return "Needs a target number.";
   if (d.kind === "steps" && !(d.steps ?? []).some((s) => s.trim())) return "Needs at least one item.";
   if (d.kind === "habit" && !(d.times_per_week && d.times_per_week >= 1 && d.times_per_week <= 14))
@@ -30,17 +31,20 @@ export function MilestoneDraftRow({
   draft,
   include,
   todayIso,
+  maxIso,
   onChange,
   onToggle,
 }: {
   draft: MilestoneDraft;
   include: boolean;
   todayIso: string;
+  /** The goal's end date: a milestone can't be due after it. */
+  maxIso?: string;
   onChange: (d: MilestoneDraft) => void;
   onToggle: (include: boolean) => void;
 }) {
   const set = (patch: Partial<MilestoneDraft>) => onChange({ ...draft, ...patch });
-  const problem = include ? draftProblem(draft) : null;
+  const problem = include ? draftProblem(draft, maxIso) : null;
 
   return (
     <li className={cn("rounded-lg border border-border p-3", !include && "opacity-60")}>
@@ -63,6 +67,7 @@ export function MilestoneDraftRow({
           <input
             type="date"
             min={todayIso}
+            max={maxIso}
             value={draft.target_date}
             onChange={(e) => set({ target_date: e.target.value })}
             aria-label="Due by"

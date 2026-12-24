@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { saveMilestone } from "@/app/(app)/goals/milestone-actions";
+import { SuggestMilestonesButton } from "@/components/goals/SuggestMilestonesButton";
+import type { MilestoneDraft } from "@/lib/ai/milestones";
+import { draftToMilestoneInput } from "@/lib/goals/fromDraft";
 import { Plus } from "lucide-react";
 import type { MilestoneRead } from "@/lib/goals/loadMilestones";
 import type { Rollup } from "@/lib/goals/rollup";
@@ -40,6 +45,17 @@ export function MilestoneList({
 }: Props) {
   // One editor at a time: "new", a milestone's id, or nothing.
   const [editing, setEditing] = useState<string | null>(null);
+  const router = useRouter();
+  // Saves the coach's picks one by one; any that fail are named, the rest stay saved.
+  const addDrafts = async (drafts: MilestoneDraft[]) => {
+    const failed: string[] = [];
+    for (const d of drafts) {
+      const result = await saveMilestone(draftToMilestoneInput(d, goalId));
+      if (!result.ok) failed.push(`${d.title}: ${result.error}`);
+    }
+    router.refresh();
+    if (failed.length) throw new Error(`Some weren't added. ${failed.join(" · ")}`);
+  };
   const formProps = { parentId: goalId, parentTargetDate: goalTargetDate, todayIso, onClose: () => setEditing(null) };
 
   return (
@@ -48,7 +64,6 @@ export function MilestoneList({
         <h2 className="text-lg font-semibold text-foreground">Milestones</h2>
         {!readOnly && canAdd && (
           <div className="flex items-center gap-2">
-            {/* SLOT: SuggestMilestonesButton (feat/goal-suggest) */}
             {editing !== "new" && (
               <button
                 type="button"
@@ -62,6 +77,12 @@ export function MilestoneList({
           </div>
         )}
       </div>
+
+      {!readOnly && canAdd && editing !== "new" && (
+        <div className="mb-3">
+          <SuggestMilestonesButton goalId={goalId} maxDate={goalTargetDate} onAccept={addDrafts} />
+        </div>
+      )}
 
       {rollup ? (
         <RollupBar rollup={rollup} className="mb-1" />
