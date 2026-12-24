@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { format } from "date-fns";
-import { ChevronLeft, Lock, Plus, Users } from "lucide-react";
+import { ChevronLeft, Lock, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { getWeekStartDay, todayIsoLocal } from "@/lib/dates";
@@ -20,6 +20,9 @@ import { LinkedWork } from "@/components/goals/LinkedWork";
 import { GoalReview } from "@/components/goals/GoalReview";
 import { GoalTypeProgress } from "@/components/goals/GoalTypeProgress";
 import { loadPhases, phaseLabel } from "@/lib/planning/phases";
+import { loadMilestones } from "@/lib/goals/loadMilestones";
+import { MilestoneList } from "@/components/goals/milestones/MilestoneList";
+import { RollupBar } from "@/components/goals/milestones/PaceChip";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CARD = "rounded-xl border border-border bg-card p-4 sm:p-6";
@@ -36,6 +39,9 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
   const user = await getUser();
   if (!user) return null;
 
+  const todayReady = todayIsoLocal();
+  const weekStartReady = getWeekStartDay();
+
   const [
     { data: goal },
     { data: steps },
@@ -50,6 +56,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
     { data: reviews },
     { data: profile },
     phases,
+    { milestones, rollups },
   ] = await Promise.all([
     supabase.from("goals").select("*").eq("id", id).eq("owner_id", user.id).maybeSingle(),
     supabase.from("goal_steps").select("id, title, done_at, phase_id").eq("goal_id", id).order("position"),
@@ -83,8 +90,8 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
       .eq("owner_id", user.id)
       .eq("tasks.goal_id", id),
     loadComments("goal", id),
-    todayIsoLocal(),
-    getWeekStartDay(),
+    todayReady,
+    weekStartReady,
     supabase
       .from("goal_reviews")
       .select("id, direction, summary, reasons, next_step, input_counts, read_journal, created_at")
@@ -93,6 +100,9 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
       .limit(2),
     supabase.from("users").select("coach_reads_journal").eq("id", user.id).single(),
     loadPhases(supabase, user.id),
+    Promise.all([todayReady, weekStartReady]).then(([today, weekStart]) =>
+      loadMilestones(supabase, user.id, [id], today, weekStart)
+    ),
   ]);
   if (!goal) notFound();
 
@@ -105,6 +115,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
     cursor = parent.parent_id;
   }
   const children = (allGoals ?? []).filter((g) => g.parent_id === id);
+  const rollup = rollups.get(id) ?? null;
   const stepRows = steps ?? [];
   const history = entries ?? [];
   const feelings = history.flatMap((e) => (e.on_track === null ? [] : [e.on_track]));
@@ -193,6 +204,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
           </p>
         )}
         {goal.why && <p className="max-w-prose text-sm leading-relaxed text-foreground/80">{goal.why}</p>}
+        {rollup && !closed && <RollupBar rollup={rollup} />}
       </header>
 
       {pastEnd && (
@@ -214,6 +226,24 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
             weekStartDay={weekStartDay}
             readOnly={closed}
           />
+
+          {/* Two levels: a milestone doesn't get milestones of its own. */}
+          {(!goal.parent_id || children.length > 0) && (
+            <MilestoneList
+              goalId={goal.id}
+              goalTargetDate={goal.target_date}
+              todayIso={todayIso}
+              milestones={milestones.get(goal.id) ?? []}
+              rollup={rollup}
+              readOnly={closed}
+              canAdd={!goal.parent_id}
+              emptyHint={
+                lengthInDays(goal.start_date, goal.target_date) > BIG_GOAL_DAYS
+                  ? "Break it into a few milestones, each with a date and a measure. What could you reach in the next three months?"
+                  : "Break it into a few milestones, each with a date and a measure. Progress adds up from them."
+              }
+            />
+          )}
 
           {!closed && (
             <section id="check-in" className={cn(CARD, "scroll-mt-20")}>
@@ -271,38 +301,6 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
         </div>
 
         <aside className="space-y-6">
-          <section className={CARD}>
-            <h2 className="mb-3 text-sm font-semibold text-foreground">Smaller goals</h2>
-            {children.length > 0 ? (
-              <ul className="mb-3 space-y-1.5">
-                {children.map((child) => (
-                  <li key={child.id} className="flex min-w-0 items-center gap-2 text-sm">
-                    <span className={cn("h-2 w-2 shrink-0 rounded-full", goalArea(child.area).dot)} aria-hidden />
-                    <Link href={`/goals/${child.id}`} className="min-w-0 flex-1 truncate text-foreground hover:text-primary">
-                      {child.title}
-                    </Link>
-                    {child.status !== "active" && <GoalStatusChip status={child.status} />}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mb-3 text-xs text-muted-foreground">
-                {lengthInDays(goal.start_date, goal.target_date) > BIG_GOAL_DAYS
-                  ? "What's one thing you could do in the next three months?"
-                  : "Break this into smaller goals if it helps."}
-              </p>
-            )}
-            {!closed && (
-              <Link
-                href={`/goals/new?parent=${goal.id}`}
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add a smaller goal
-              </Link>
-            )}
-          </section>
-
           <section className={CARD}>
             <h2 className="mb-2 text-sm font-semibold text-foreground">Manage</h2>
             <GoalStatusActions
