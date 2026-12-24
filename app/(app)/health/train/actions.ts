@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { awardXp } from "@/lib/gamification";
 import { activityFromSets } from "@/lib/health/daily";
 import { loadSplitHistory, splitLabel } from "@/lib/health/split";
@@ -22,9 +22,7 @@ const uuid = z.string().uuid();
 
 async function getUserOrFail() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, user } : null;
 }
 

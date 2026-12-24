@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { generateJson } from "@/lib/ai/gemini";
 import {
   MEAL_PARSE_RESPONSE_SCHEMA,
@@ -26,9 +26,7 @@ export async function parseMealText(
     return { ok: false, error: "Write out what you ate first." };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
   const { data: knownFoods } = await supabase

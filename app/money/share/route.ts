@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { syncCashewCsv } from "@/lib/money/import";
 
 /**
@@ -17,9 +17,7 @@ export async function POST(request: NextRequest) {
   };
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return NextResponse.redirect(new URL("/login", request.url), 303);
 
   let text = "";

@@ -7,7 +7,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { addDays, format } from "date-fns";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { generateJson } from "@/lib/ai/gemini";
 import {
   DAY_PARSE_RESPONSE_SCHEMA,
@@ -29,9 +29,7 @@ const KNOWN_FOOD_LIMIT = 60;
 
 async function ctxOrNull() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, userId: user.id } : null;
 }
 

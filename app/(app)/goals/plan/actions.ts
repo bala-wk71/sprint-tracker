@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { todayIsoLocal } from "@/lib/dates";
 import { generateJson } from "@/lib/ai/gemini";
 import {
@@ -34,9 +34,7 @@ const IMPORT_THINKING_BUDGET = 2048;
 
 async function ctxOrNull() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, userId: user.id } : null;
 }
 
