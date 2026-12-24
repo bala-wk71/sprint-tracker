@@ -12,6 +12,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
+  Heart,
   HeartPulse,
   LayoutDashboard,
   LogOut,
@@ -27,6 +28,7 @@ import { NAV_GROUPS, type NavItem } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/client";
 import { useAppTheme } from "@/lib/hooks/useAppTheme";
 import { MobileTabBar } from "./MobileTabBar";
+import { useLoveRole } from "@/components/love/LoveProvider";
 
 const icons: Record<string, LucideIcon> = {
   LayoutDashboard,
@@ -88,6 +90,7 @@ export function Sidebar({
   isReviewer: boolean;
 }) {
   const pathname = usePathname();
+  const loveRole = useLoveRole();
   const router = useRouter();
   const collapsed = useSyncExternalStore(
     subscribeCollapsed,
@@ -199,6 +202,25 @@ export function Sidebar({
 
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto p-3">
+          {loveRole && (
+            <Link
+              href="/love"
+              onClick={() => setMobileOpen(false)}
+              className={cn(
+                "mb-4 flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-colors",
+                pathname === "/love"
+                  ? "bg-[#E8466E]/15 text-[#B0173F] dark:text-[#FF8FAB]"
+                  : "text-[#B0173F] hover:bg-[#E8466E]/10 dark:text-[#FF8FAB]"
+              )}
+              title={collapsed ? "Kiss Bank" : undefined}
+              aria-current={pathname === "/love" ? "page" : undefined}
+            >
+              <Heart className="h-[18px] w-[18px] shrink-0" fill="currentColor" />
+              <span className={cn(collapsed && "md:hidden")}>
+                {loveRole === "recipient" ? "Kiss Bank" : "Nikita's Kiss Bank"}
+              </span>
+            </Link>
+          )}
           {NAV_GROUPS.map((group, groupIndex) => {
             const items = group.items.filter(
               (item) =>

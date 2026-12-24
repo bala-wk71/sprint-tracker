@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect } from "react";
 import { useTheme } from "next-themes";
+import { usePathname, useRouter } from "next/navigation";
 
 type Role = "recipient" | "giver" | null;
 
@@ -13,6 +14,7 @@ export function useLoveRole() {
 }
 
 const APPLIED_KEY = "nikita-theme-applied";
+const LANDED_KEY = "nikita-birthday-landed";
 
 export function LoveProvider({
   role,
@@ -22,6 +24,8 @@ export function LoveProvider({
   children: React.ReactNode;
 }) {
   const { setTheme } = useTheme();
+  const router = useRouter();
+  const pathname = usePathname();
 
   // The first time she opens the app, it is already dressed in her theme.
   // After that her own choice in the picker wins.
@@ -35,6 +39,18 @@ export function LoveProvider({
     }
     setTheme("nikita");
   }, [role, setTheme]);
+
+  // ...and the first page she lands on is her birthday page, once per device.
+  useEffect(() => {
+    if (role !== "recipient" || pathname === "/love") return;
+    try {
+      if (localStorage.getItem(LANDED_KEY)) return;
+      localStorage.setItem(LANDED_KEY, "1");
+    } catch {
+      return;
+    }
+    router.replace("/love");
+  }, [role, pathname, router]);
 
   return <LoveContext.Provider value={role}>{children}</LoveContext.Provider>;
 }
