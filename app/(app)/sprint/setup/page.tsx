@@ -9,6 +9,7 @@ import { CreateSprintForm } from "./CreateSprintForm";
 import { UseAsTemplateButton } from "./UseAsTemplateButton";
 import { loadStreamOptions } from "@/lib/planning/streams";
 import { groupGoalOptions } from "@/lib/planning/goalOptions";
+import { buildPullList } from "@/lib/goals/pull";
 
 export default async function SprintSetupPage() {
   const supabase = await createClient();
@@ -25,7 +26,8 @@ export default async function SprintSetupPage() {
       .order("week_start_date", { ascending: false }),
     supabase
       .from("goals")
-      .select("id, title, parent_id, stream_id, level, start_date, target_date")
+      // "*" so the page still loads before the milestones migration adds next_step.
+      .select("*")
       .eq("owner_id", user.id)
       .in("status", ["active", "paused"])
       .order("target_date", { ascending: true }),
@@ -36,6 +38,7 @@ export default async function SprintSetupPage() {
 
   const defaultWeekStart = weekStartIsoOf(todayIso, weekStartDay);
   const goals = groupGoalOptions(goalRows ?? [], streams, todayIso);
+  const pulls = buildPullList(goalRows ?? []);
 
   return (
     <div className="space-y-8">
@@ -55,6 +58,7 @@ export default async function SprintSetupPage() {
           defaultWeekStart={defaultWeekStart}
           weekStartDay={weekStartDay}
           goals={goals}
+          pulls={pulls}
         />
       </section>
 
