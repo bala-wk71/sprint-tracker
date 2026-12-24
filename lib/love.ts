@@ -1,12 +1,9 @@
-import { createServiceClient } from "@/lib/supabase/service";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/types";
 
-// The birthday gift is for one person. Who she is, and who gave it, come from
-// server env vars so no email ends up in this public repo.
-
-export const SAVED_BEFORE = 16_800;
-export const BIRTHDAY_DEPOSIT = 10_000;
-/** Wishes must be used by the end of her birthday, 24 Dec, in IST. */
-export const WISHES_EXPIRE_AT = "2026-12-24T23:59:59+05:30";
+// The birthday gift is for one person. The app decides what to show from
+// server env vars; the database decides what she may read and write from its
+// own love_config row (see the kiss_bank_* functions). No email is in the repo.
 
 export type LoveRole = "recipient" | "giver" | null;
 
@@ -44,82 +41,35 @@ export type KissBankState = {
   wishes: WishRow[];
 };
 
-/** Puts the opening deposits and the three wishes in place, once. */
-export async function seedKissBank(recipientId: string) {
-  const db = createServiceClient();
-  await Promise.all([
-    db.from("kiss_ledger").upsert(
-      [
-        {
-          recipient_id: recipientId,
-          kind: "deposit",
-          amount: SAVED_BEFORE,
-          note: "Saved before your birthday",
-          dedupe_key: `${recipientId}:saved-before`,
-          created_at: "2026-12-23T18:30:00Z",
-        },
-        {
-          recipient_id: recipientId,
-          kind: "deposit",
-          amount: BIRTHDAY_DEPOSIT,
-          note: "Birthday deposit from Bala",
-          dedupe_key: `${recipientId}:birthday-2026`,
-          created_at: "2026-12-23T18:30:01Z",
-        },
-      ],
-      { onConflict: "dedupe_key", ignoreDuplicates: true }
-    ),
-    db.from("birthday_wishes").upsert(
-      [1, 2, 3].map((slot) => ({
-        recipient_id: recipientId,
-        slot,
-        expires_at: WISHES_EXPIRE_AT,
-      })),
-      { onConflict: "recipient_id,slot", ignoreDuplicates: true }
-    ),
-  ]);
-}
+type RpcState = (KissBankState & { role: string; ready: boolean }) | null;
 
-/** Reads the bank with the service role (the giver can't read it under RLS). */
-export async function loadKissBank(recipientId: string): Promise<KissBankState> {
-  const db = createServiceClient();
-  const [{ data: amounts }, { data: recent }, { data: wishes }] =
-    await Promise.all([
-      db.from("kiss_ledger").select("amount, kind").eq("recipient_id", recipientId),
-      db
-        .from("kiss_ledger")
-        .select("id, kind, amount, note, created_at")
-        .eq("recipient_id", recipientId)
-        .order("created_at", { ascending: false })
-        .limit(12),
-      db
-        .from("birthday_wishes")
-        .select("slot, wish, used_at, expires_at")
-        .eq("recipient_id", recipientId)
-        .order("slot"),
-    ]);
-  const rows = (amounts ?? []) as { amount: number; kind: string }[];
+/**
+ * Reads the bank with the caller's own session. For her this also puts the
+ * opening deposits and wishes in place. Null when there is nothing to show
+ * (giver before she has signed up). Throws if the database call fails, so a
+ * broken bank is never shown as an empty one.
+ */
+export async function getKissBank(
+  supabase: SupabaseClient<Database>
+): Promise<KissBankState | null> {
+  const { data, error } = await supabase.rpc("kiss_bank_state");
+  if (error) throw new Error(`kiss_bank_state: ${error.message}`);
+  const state = data as unknown as RpcState;
+  if (!state || !state.ready) return null;
   return {
-    balance: rows.reduce((s, r) => s + r.amount, 0),
-    claimedTotal: rows
-      .filter((r) => r.kind === "claim")
-      .reduce((s, r) => s - r.amount, 0),
-    recent: (recent ?? []) as LedgerRow[],
-    wishes: (wishes ?? []) as WishRow[],
+    balance: Number(state.balance),
+    claimedTotal: Number(state.claimedTotal),
+    recent: state.recent ?? [],
+    wishes: state.wishes ?? [],
   };
 }
 
-/** The recipient's user id, looked up by her email, for the giver's view. */
-export async function findRecipientId(): Promise<string | null> {
-  const email = norm(process.env.NIKITA_EMAIL);
-  if (!email) return null;
-  const db = createServiceClient();
-  // Her birthday deposit row carries her id once she has opened the app.
-  // Before that there is nothing to show the giver.
-  const { data: rows } = await db
-    .from("kiss_ledger")
-    .select("recipient_id")
-    .like("dedupe_key", "%:birthday-2026")
-    .limit(1);
-  return (rows?.[0]?.recipient_id as string | undefined) ?? null;
+export function toState(data: unknown): KissBankState {
+  const s = data as KissBankState;
+  return {
+    balance: Number(s.balance),
+    claimedTotal: Number(s.claimedTotal),
+    recent: s.recent ?? [],
+    wishes: s.wishes ?? [],
+  };
 }

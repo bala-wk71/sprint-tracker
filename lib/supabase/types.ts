@@ -2360,6 +2360,9 @@ export type Database = {
       total_xp: { Args: Record<string, never>; Returns: number }
       gamification_stats: { Args: Record<string, never>; Returns: Json }
       day_is_tracked: { Args: { d: string }; Returns: boolean }
+      kiss_bank_state: { Args: Record<string, never>; Returns: Json }
+      kiss_claim: { Args: Record<string, never>; Returns: Json }
+      kiss_use_wish: { Args: { p_slot: number; p_text: string }; Returns: Json }
       craft_set_tick: {
         Args: { p_task_id: string; p_item: string; p_value: boolean }
         Returns: Database["public"]["Tables"]["craft_runs"]["Row"]

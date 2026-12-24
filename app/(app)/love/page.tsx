@@ -1,11 +1,6 @@
 import { notFound } from "next/navigation";
-import { getUser } from "@/lib/supabase/server";
-import {
-  findRecipientId,
-  loadKissBank,
-  loveRole,
-  seedKissBank,
-} from "@/lib/love";
+import { createClient, getUser } from "@/lib/supabase/server";
+import { getKissBank, loveRole } from "@/lib/love";
 import { KissBank } from "@/components/love/KissBank";
 import { GiverView } from "@/components/love/GiverView";
 
@@ -16,13 +11,13 @@ export default async function LovePage() {
   const role = loveRole(user?.email);
   if (!user || !role) notFound();
 
+  const state = await getKissBank(await createClient());
+
   if (role === "recipient") {
-    await seedKissBank(user.id);
-    const state = await loadKissBank(user.id);
+    // Her bank always exists once the function has run; null means the
+    // database doesn't recognise her, which is a setup problem, not "0".
+    if (!state) throw new Error("Kiss Bank is not set up for this account");
     return <KissBank initial={state} />;
   }
-
-  const recipientId = await findRecipientId();
-  const state = recipientId ? await loadKissBank(recipientId) : null;
   return <GiverView state={state} />;
 }
