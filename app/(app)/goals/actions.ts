@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { format } from "date-fns";
 import { createClient, getUser } from "@/lib/supabase/server";
 import { awardTrackedXp } from "@/lib/gamification";
 import { todayIsoLocal } from "@/lib/dates";
@@ -14,7 +15,8 @@ import {
   TRACK_TYPE_VALUES,
   targetDateFor,
 } from "@/lib/goals/constants";
-import { LEVER_SOURCE_VALUES, MEASURE_SOURCES } from "@/lib/planning/constants";
+import { MEASURE_SOURCES } from "@/lib/planning/constants";
+import { habitSchema, targetSchema } from "@/lib/goals/milestones";
 import { saveLever, saveMeasure } from "./plan-actions";
 
 export type GoalResult<T = undefined> =
@@ -23,24 +25,6 @@ export type GoalResult<T = undefined> =
 
 const uuid = z.string().uuid();
 const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a valid date.");
-const finite = z.number().finite();
-
-/** A Target's number: where it comes from, where it is, where it should get to. */
-const targetSchema = z.object({
-  source: z.enum(MEASURE_SOURCES.map((s) => s.value) as [string, ...string[]]),
-  label: z.string().trim().min(1, "Name the number.").max(80),
-  unit: z.string().trim().max(20),
-  start: finite.nullable(),
-  target: finite,
-  loan: z.object({ emi: z.number().positive(), lastEmiOn: isoDate }).nullable(),
-});
-
-/** A Habit's week: what counts, how many, and the least that still keeps the week. */
-const habitSchema = z.object({
-  source: z.enum(LEVER_SOURCE_VALUES),
-  perWeek: z.number().positive("Say how many times a week.").max(168),
-  floor: z.number().min(0).max(168),
-});
 
 const goalSchema = z.object({
   id: uuid.optional(),
@@ -74,6 +58,8 @@ const FIELD_MESSAGES: Record<string, string> = {
   trackType: "Pick what kind of goal it is.",
   checkinEveryDays: "Pick how often to check in.",
 };
+
+const formatDay = (iso: string) => format(new Date(`${iso}T00:00:00`), "d MMM yyyy");
 
 function firstError(error: z.ZodError) {
   const issue = error.issues[0];
@@ -120,11 +106,18 @@ export async function saveGoal(input: GoalInput): Promise<GoalResult<{ id: strin
 
   const today = await todayIsoLocal();
   let startDate = today;
-  let existing: { start_date: string; level: string | null; status: string; stream_id: string | null } | null = null;
+  let existing: {
+    start_date: string;
+    target_date: string;
+    parent_id: string | null;
+    level: string | null;
+    status: string;
+    stream_id: string | null;
+  } | null = null;
   if (v.id) {
     const { data } = await ctx.supabase
       .from("goals")
-      .select("start_date, level, status, stream_id")
+      .select("start_date, target_date, parent_id, level, status, stream_id")
       .eq("id", v.id)
       .eq("owner_id", ctx.user.id)
       .maybeSingle();
@@ -162,6 +155,24 @@ export async function saveGoal(input: GoalInput): Promise<GoalResult<{ id: strin
   if (v.parentId) {
     const problem = await parentProblem(ctx, v.parentId, v.id);
     if (problem) return { ok: false, error: problem };
+    // A milestone is measurable: due by its goal's end, and with something to
+    // tick when it's a list. Goals from before the rule keep saving until
+    // their date or their goal changes.
+    const moved = !existing || existing.target_date !== targetDate || existing.parent_id !== v.parentId;
+    if (moved) {
+      const { data: parent } = await ctx.supabase
+        .from("goals")
+        .select("target_date")
+        .eq("id", v.parentId)
+        .eq("owner_id", ctx.user.id)
+        .maybeSingle();
+      if (parent && targetDate > parent.target_date) {
+        return { ok: false, error: `A milestone is due by its goal's end date, ${formatDay(parent.target_date)}.` };
+      }
+    }
+    if (!v.id && v.trackType === "steps" && v.steps.filter(Boolean).length === 0) {
+      return { ok: false, error: "Say what done looks like: add at least one step." };
+    }
   }
   if (v.streamId) {
     const { data: stream } = await ctx.supabase

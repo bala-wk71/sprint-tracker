@@ -42,7 +42,7 @@ export function TasksEditor({
     is_recurring: false,
     goal_id: null,
   });
-  // A new task says which goal it serves before it's added: "" until it does.
+  // The goal a new task serves, if any: "" for none.
   const [newGoal, setNewGoal] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -116,10 +116,6 @@ export function TasksEditor({
   const submitNewTask = () => {
     if (!newTask.name.trim()) {
       setError("Task name is required");
-      return;
-    }
-    if (goals.length > 0 && !newGoal) {
-      setError("Say which goal this task serves, or pick Not for a goal.");
       return;
     }
     if (overCapacity) {
@@ -244,7 +240,7 @@ export function TasksEditor({
               {task.goal_id && goalTitle(task.goal_id) ? (
                 <GoalChip goalId={task.goal_id} title={goalTitle(task.goal_id)!} />
               ) : (
-                goals.length > 0 && <span className="text-xs text-muted-foreground">Not for a goal</span>
+                goals.length > 0 && <span className="text-xs text-muted-foreground">No goal</span>
               )}
             </div>
             <div className="flex items-center gap-2">
