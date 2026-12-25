@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { cache } from "react";
 import { createClient, getUser } from "@/lib/supabase/server";
+import { bearerContext } from "@/lib/supabase/requestAuth";
 import {
   DEFAULT_WEEK_START_DAY,
   toWeekStartDay,
@@ -25,8 +26,11 @@ export async function todayIsoLocal(): Promise<string> {
  * The hour is what lets a log stay open for a little while after midnight.
  */
 export async function nowLocal(): Promise<{ todayIso: string; hour: number }> {
-  const h = await headers();
-  const timeZone = h.get("x-vercel-ip-timezone");
+  // MCP calls come from Claude's servers, so their IP says nothing about
+  // the user's day: the bearer context carries the user's zone instead.
+  const timeZone =
+    bearerContext()?.timeZone ??
+    (await headers()).get("x-vercel-ip-timezone");
 
   if (timeZone) {
     try {

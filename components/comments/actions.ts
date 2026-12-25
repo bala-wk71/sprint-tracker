@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/types";
 
 type CommentTargetType = Database["public"]["Enums"]["comment_target_type"];
@@ -64,9 +64,7 @@ export async function createComment(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
   // RLS enforces that the caller is either the owner or a reviewer of the
@@ -100,9 +98,7 @@ export async function updateComment(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
   // RLS "comments author all" policy restricts updates to author_id = auth.uid().
@@ -127,9 +123,7 @@ export async function deleteComment(
   }
 
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   if (!user) return { ok: false, error: "Not authenticated" };
 
   const { error } = await supabase

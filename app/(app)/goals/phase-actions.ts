@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { todayIsoLocal } from "@/lib/dates";
 import { currentPhaseOf, draftPhaseGoals, loadPhases, nextPhaseOf, phaseLabel } from "@/lib/planning/phases";
 
@@ -16,9 +16,7 @@ const SIGNED_OUT = "You're signed out. Sign in and try again.";
 
 async function ctxOrNull() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, userId: user.id } : null;
 }
 

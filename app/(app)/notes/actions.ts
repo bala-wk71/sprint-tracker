@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, getUser } from "@/lib/supabase/server";
 import { formatMeetingDate } from "./format";
 import { canNest, descendantIds, nestingError, topicOf } from "./tree";
 import { toNoteKind, type NoteKind } from "./types";
@@ -39,9 +39,7 @@ export type ActionResult<T = undefined> =
 
 async function getUserOrFail() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getUser();
   return user ? { supabase, user } : null;
 }
 
