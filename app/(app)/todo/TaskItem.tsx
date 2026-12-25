@@ -43,7 +43,7 @@ export function TaskItem({
   /** The section's full task list, in position order. Omit to hide reordering. */
   siblings?: TodoTask[];
 }) {
-  const { run, applyArchiveEffect, notify, patch } = useTodoStore();
+  const { run, applyArchiveEffect, notify, patch, askAboutGoal } = useTodoStore();
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(task.title);
   const [notesOpen, setNotesOpen] = useState(false);
@@ -73,6 +73,9 @@ export function TaskItem({
       () => toggleTaskComplete({ taskId: task.id, isCompleted })
     );
     if (!result.ok) return;
+    // Work on an open goal asks: "Milestone done? Next step?"
+    const goal = isCompleted ? goals.find((g) => g.id === task.goal_id) : undefined;
+    if (goal) askAboutGoal({ goalId: goal.id, title: goal.title, milestone: Boolean(goal.milestone) });
 
     // Finishing the last item in a note section retires it; the store says so
     // and offers the way back, so the section never just vanishes.
@@ -170,6 +173,8 @@ export function TaskItem({
   /** The checklist closed the task for us; mirror that into the tree. */
   const handleRigorCompleted = () => {
     setRigorOpen(false);
+    const goal = goals.find((g) => g.id === task.goal_id);
+    if (goal) askAboutGoal({ goalId: goal.id, title: goal.title, milestone: Boolean(goal.milestone) });
     setRigor((prev) =>
       prev ? { ...prev, completed_at: new Date().toISOString() } : prev
     );

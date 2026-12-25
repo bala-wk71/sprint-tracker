@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { goalArea, horizonLabel } from "@/lib/goals/constants";
 import { isCheckinDue, isPastEnd, nextCheckinLabel, timeLeftLabel } from "@/lib/goals/progress";
 import type { TypedProgress } from "@/lib/goals/typed";
+import type { Rollup } from "@/lib/goals/rollup";
+import { RollupBar } from "./milestones/PaceChip";
 import { GoalProgressBar } from "./GoalProgressBar";
 import { GoalStatusChip } from "./GoalStatusChip";
 
@@ -35,6 +37,8 @@ type Props = {
   feelings: number[];
   /** A Target's or Habit's read, when the page loaded one. */
   typed?: TypedProgress | null;
+  /** Progress added up from the goal's milestones, when it has any. */
+  rollup?: Rollup | null;
   parentTitle: string | null;
   todayIso: string;
   /** Where the title links; reviewers read goals under their own route. */
@@ -51,6 +55,7 @@ export function GoalRow({
   stepsTotal,
   feelings,
   typed = null,
+  rollup = null,
   parentTitle,
   todayIso,
   hrefBase = "/goals",
@@ -89,7 +94,8 @@ export function GoalRow({
           </span>
           {parentTitle && <span className="min-w-0 truncate">Part of “{parentTitle}”</span>}
         </p>
-        {!closed && (
+        {!closed && rollup && <RollupBar rollup={rollup} />}
+        {!closed && !rollup && (
           <GoalProgressBar
             trackType={goal.track_type}
             startValue={goal.start_value}

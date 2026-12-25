@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, Archive, X } from "lucide-react";
+import { MilestonePrompt } from "@/components/goals/milestones/MilestonePrompt";
 import { setSectionArchived, type ArchiveEffect } from "./actions";
 import * as tree from "./tree";
 import type { TodoSection } from "./types";
@@ -19,6 +20,9 @@ type Result = { ok: boolean; error?: string };
 
 /** A transient bar telling the user about something the server did on its own. */
 type Notice = { message: string; undo?: () => void };
+
+/** The goal a just-ticked task served, to ask what's next for it. */
+type GoalPrompt = { goalId: string; title: string; milestone: boolean };
 
 type TodoStore = {
   sections: TodoSection[];
@@ -40,6 +44,8 @@ type TodoStore = {
    * and tell the user about it.
    */
   applyArchiveEffect: (effect: ArchiveEffect) => void;
+  /** After ticking a task linked to a goal: "Milestone done? Next step?" */
+  askAboutGoal: (prompt: GoalPrompt) => void;
 };
 
 const TodoContext = createContext<TodoStore | null>(null);
@@ -61,6 +67,8 @@ export function TodoProvider({
   const [sections, setSections] = useState(initialSections);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
+  // Lives here, not on the row: a ticked task leaves the list straight away.
+  const [goalPrompt, setGoalPrompt] = useState<GoalPrompt | null>(null);
   const noticeTimer = useRef<number | null>(null);
 
   const notify = useCallback((next: Notice) => {
@@ -137,7 +145,7 @@ export function TodoProvider({
 
   return (
     <TodoContext.Provider
-      value={{ sections, patch, run, notify, applyArchiveEffect }}
+      value={{ sections, patch, run, notify, applyArchiveEffect, askAboutGoal: setGoalPrompt }}
     >
       {error && (
         <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -175,6 +183,9 @@ export function TodoProvider({
             <X className="h-4 w-4" />
           </button>
         </div>
+      )}
+      {goalPrompt && (
+        <MilestonePrompt key={goalPrompt.goalId} {...goalPrompt} onClose={() => setGoalPrompt(null)} />
       )}
       {children}
     </TodoContext.Provider>

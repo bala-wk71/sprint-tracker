@@ -7,6 +7,7 @@ import { goalArea } from "./constants";
 import { getWeekStartDay } from "@/lib/dates";
 import { formatValue, goalProgress, isCheckinDue } from "./progress";
 import { loadTypedProgress, type TypedProgress } from "./typed";
+import { loadMilestones } from "./loadMilestones";
 
 /** How many goals the daily surfaces show. Pinned first, then soonest to end. */
 export const GLANCE_GOALS = 3;
@@ -74,10 +75,28 @@ export async function loadGoalsGlance(
     }
   }
 
-  const typed = await typedReady;
+  // A goal broken into milestones shows what they add up to.
+  const rollupsReady = goals.length
+    ? getWeekStartDay().then((weekStartDay) =>
+        loadMilestones(supabase, ownerId, goals.map((g) => g.id), todayIso, weekStartDay)
+      )
+    : Promise.resolve(null);
+
+  const [typed, milestoneReads] = await Promise.all([typedReady, rollupsReady]);
   return {
     total: count ?? goals.length,
     goals: goals.map((goal) => {
+      const rolled = milestoneReads?.rollups.get(goal.id);
+      if (rolled) {
+        return {
+          id: goal.id,
+          title: goal.title,
+          dot: goalArea(goal.area).dot,
+          progress: rolled.progress,
+          label: `${rolled.done}/${rolled.total} milestones`,
+          checkinDue: isCheckinDue(goal, todayIso),
+        };
+      }
       const read = typed.get(goal.id);
       if (read) {
         return {

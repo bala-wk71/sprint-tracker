@@ -1047,6 +1047,8 @@ export type Database = {
           phase_id: string | null
           stream_id: string | null
           level: string | null
+          weight: number
+          next_step: string | null
           created_at: string
           updated_at: string
         }
@@ -1075,6 +1077,8 @@ export type Database = {
           phase_id?: string | null
           stream_id?: string | null
           level?: string | null
+          weight?: number
+          next_step?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -1103,6 +1107,8 @@ export type Database = {
           phase_id?: string | null
           stream_id?: string | null
           level?: string | null
+          weight?: number
+          next_step?: string | null
           created_at?: string
           updated_at?: string
         }

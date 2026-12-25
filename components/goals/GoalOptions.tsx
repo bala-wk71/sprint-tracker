@@ -5,7 +5,7 @@ import { Target } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** `group` is the stream; options arrive already ordered by it. */
-export type GoalOption = { id: string; title: string; group?: string | null };
+export type GoalOption = { id: string; title: string; group?: string | null; milestone?: boolean };
 
 /**
  * The goals a piece of work can be linked to. Provided once at the top of a
@@ -92,13 +92,12 @@ export function GoalSelect({
   );
 }
 
-/** What a sprint task's goal field holds: a goal, "not for a goal", or not answered yet. */
+/** A sprint task's goal field for "no goal"; "" means the same. */
 export const NOT_FOR_A_GOAL = "none";
 
 /**
- * "Serves: [goal / Not for a goal]". Every sprint task answers it, so the
- * week shows how its hours line up with the goals. An empty value means the
- * question hasn't been answered yet.
+ * "Serves: [goal / No goal]" on a sprint task. Optional: tasks pulled from
+ * goals arrive linked, and anything else can stay without a goal.
  */
 export function TaskGoalSelect({
   id,
@@ -110,7 +109,7 @@ export function TaskGoalSelect({
   className,
 }: {
   id: string;
-  /** A goal id, NOT_FOR_A_GOAL, or "" when not answered. */
+  /** A goal id, or NOT_FOR_A_GOAL / "" for none. */
   value: string;
   goals: GoalOption[];
   onChange: (value: string) => void;
@@ -127,20 +126,17 @@ export function TaskGoalSelect({
       </label>
       <select
         id={id}
-        value={value}
+        value={value === NOT_FOR_A_GOAL ? "" : value}
         disabled={disabled}
         aria-invalid={invalid || undefined}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           "h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 sm:max-w-xs sm:text-sm",
           invalid ? "border-destructive" : "border-input",
-          value === "" && "text-muted-foreground"
+          goalIdOf(value) === null && "text-muted-foreground"
         )}
       >
-        <option value="" disabled>
-          Pick a goal, or none
-        </option>
-        <option value={NOT_FOR_A_GOAL}>Not for a goal</option>
+        <option value="">No goal</option>
         {groupsOf(goals).map(({ group, items }) =>
           group ? (
             <optgroup key={group} label={group}>

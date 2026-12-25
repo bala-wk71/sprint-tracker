@@ -14,6 +14,7 @@ import { CurrentPhaseCard } from "@/components/goals/phases/CurrentPhaseCard";
 import { currentPhaseOf, loadPhases } from "@/lib/planning/phases";
 import { loadMeasureSummaries } from "@/lib/planning/load";
 import { loadTypedProgress } from "@/lib/goals/typed";
+import { ownProgress, rollupTree } from "@/lib/goals/rollup";
 
 type Row = GoalRowData & {
   parent_id: string | null;
@@ -33,9 +34,8 @@ export default async function GoalsPage() {
   const [{ data }, todayIso, weekStartDay, phases] = await Promise.all([
     supabase
       .from("goals")
-      .select(
-        "id, parent_id, stream_id, level, phase_id, title, area, horizon, start_date, target_date, track_type, start_value, target_value, current_value, unit, status, pinned, is_private, checkin_every_days, last_checkin_on, completed_at, goal_steps(done_at)"
-      )
+      // "*" so the list still loads before the milestones migration adds weight.
+      .select("*, goal_steps(done_at)")
       .eq("owner_id", user.id)
       .order("pinned", { ascending: false })
       .order("target_date", { ascending: true }),
@@ -86,6 +86,22 @@ export default async function GoalsPage() {
     feelings.set(r.goal_id, list);
   }
   const titleById = new Map(goals.map((g) => [g.id, g.title]));
+  // A goal broken into milestones takes its progress from them.
+  const goalById = new Map(goals.map((g) => [g.id, g]));
+  const rollups = rollupTree(
+    goals,
+    (id) => {
+      const g = goalById.get(id);
+      if (!g) return null;
+      return ownProgress(g, {
+        stepsDone: g.goal_steps.filter((s) => s.done_at).length,
+        stepsTotal: g.goal_steps.length,
+        lastFeeling: feelings.get(id)?.[0] ?? null,
+        typedPct: typed.get(id)?.pct,
+      });
+    },
+    todayIso
+  );
 
   const today = new Date(`${todayIso}T00:00:00`);
   const soonIso = format(addDays(today, 92), "yyyy-MM-dd");
@@ -133,6 +149,7 @@ export default async function GoalsPage() {
           stepsTotal={g.goal_steps.length}
           feelings={feelings.get(g.id) ?? []}
           typed={typed.get(g.id) ?? null}
+          rollup={rollups.get(g.id) ?? null}
           parentTitle={g.parent_id ? titleById.get(g.parent_id) ?? null : null}
           todayIso={todayIso}
           streamName={streamNameById.get(streamOf.get(g.id) ?? "") ?? null}

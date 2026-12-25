@@ -4,7 +4,15 @@
 
 import { effectiveStreams } from "./streams";
 
-export type GoalOption = { id: string; title: string; group?: string | null };
+export type GoalOption = {
+  id: string;
+  title: string;
+  group?: string | null;
+  /** A goal's milestone, so ticking work on it can ask whether it's done. */
+  milestone?: boolean;
+};
+
+const milestoneFlag = (g: { parent_id: string | null }) => (g.parent_id ? { milestone: true } : {});
 
 type PickableGoal = {
   id: string;
@@ -23,7 +31,7 @@ export function groupGoalOptions(
   streams: { id: string; name: string }[],
   todayIso: string
 ): GoalOption[] {
-  if (streams.length === 0) return goals.map(({ id, title }) => ({ id, title }));
+  if (streams.length === 0) return goals.map((g) => ({ id: g.id, title: g.title, ...milestoneFlag(g) }));
   const streamOf = effectiveStreams(goals);
   const order = new Map(streams.map((s, i) => [s.id, i]));
   const nameOf = new Map(streams.map((s) => [s.id, s.name]));
@@ -37,5 +45,10 @@ export function groupGoalOptions(
       if (current(a) !== current(b)) return current(a) ? -1 : 1;
       return a.target_date.localeCompare(b.target_date);
     })
-    .map((g) => ({ id: g.id, title: g.title, group: nameOf.get(streamOf.get(g.id) ?? "") ?? "Other goals" }));
+    .map((g) => ({
+      id: g.id,
+      title: g.title,
+      group: nameOf.get(streamOf.get(g.id) ?? "") ?? "Other goals",
+      ...milestoneFlag(g),
+    }));
 }

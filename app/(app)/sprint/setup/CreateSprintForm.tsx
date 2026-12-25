@@ -15,6 +15,8 @@ import {
 import { CategoryPicker } from "@/components/sprint/CategoryPicker";
 import { WeekCapacityBar } from "@/components/sprint/WeekCapacityBar";
 import { TaskGoalSelect, goalIdOf, type GoalOption } from "@/components/goals/GoalOptions";
+import { PullFromGoals } from "@/components/sprint/PullFromGoals";
+import type { PullGroup, PullItem } from "@/lib/goals/pull";
 import { createSprintWithTasks } from "./actions";
 
 type FormValues = {
@@ -25,7 +27,7 @@ type FormValues = {
     category: TaskCategory;
     target_hours: number;
     is_recurring: boolean;
-    /** A goal id, "none", or "" until the task says which goal it serves. */
+    /** The goal the task serves: an id, or "" for none. */
     goal: string;
   }[];
 };
@@ -50,18 +52,19 @@ export function CreateSprintForm({
   defaultWeekStart,
   weekStartDay,
   goals,
+  pulls,
 }: {
   defaultWeekStart: string;
   /** The day the user's sprint week begins — the picker snaps to it. */
   weekStartDay: WeekStartDay;
-  /** Goals a task can serve; when there are any, every task says which (or none). */
+  /** Goals a task can serve; saying which is optional. */
   goals: GoalOption[];
+  /** Next steps of open milestones, grouped by goal, to add as linked tasks. */
+  pulls: PullGroup[];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [missingGoal, setMissingGoal] = useState(false);
-  const asksGoal = goals.length > 0;
 
   const { register, control, handleSubmit, formState, reset, setValue } =
     useForm<FormValues>({
@@ -82,6 +85,18 @@ export function CreateSprintForm({
     0
   );
   const overCapacity = plannedHours > WEEK_HOURS;
+  const taken = (watchedTasks ?? []).map((t) => ({ goalId: goalIdOf(t?.goal ?? ""), name: t?.name ?? "" }));
+
+  // A pulled step fills the first row while it's still blank.
+  const addPulled = (item: PullItem) => {
+    const blank = fields.length === 1 && !(watchedTasks?.[0]?.name ?? "").trim();
+    if (blank) {
+      setValue("tasks.0.name", item.nextStep, { shouldDirty: true });
+      setValue("tasks.0.goal", item.goalId, { shouldDirty: true });
+      return;
+    }
+    append({ ...EMPTY_TASK, name: item.nextStep, goal: item.goalId });
+  };
 
   const onSubmit = handleSubmit((values) => {
     if (overCapacity) {
@@ -90,12 +105,6 @@ export function CreateSprintForm({
       );
       return;
     }
-    if (asksGoal && values.tasks.some((t) => !t.goal)) {
-      setMissingGoal(true);
-      setServerError("Say which goal each task serves, or pick Not for a goal.");
-      return;
-    }
-    setMissingGoal(false);
     setServerError(null);
     startTransition(async () => {
       const result = await createSprintWithTasks({
@@ -174,6 +183,8 @@ export function CreateSprintForm({
         </div>
       </div>
 
+      {goals.length > 0 && <PullFromGoals groups={pulls} taken={taken} onAdd={addPulled} />}
+
       <div>
         <div className="mb-2 flex items-center justify-between">
           <h3 className="text-sm font-semibold text-foreground">Tasks</h3>
@@ -250,7 +261,6 @@ export function CreateSprintForm({
                     value={goalField.value}
                     goals={goals}
                     onChange={goalField.onChange}
-                    invalid={missingGoal && !goalField.value}
                   />
                 )}
               />
