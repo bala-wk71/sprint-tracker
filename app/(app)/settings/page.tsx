@@ -13,6 +13,12 @@ const SECTIONS = [
     description:
       "Invite reviewers, manage who can see your sprints, and accept invites to review others.",
   },
+  {
+    href: "/settings/assistants",
+    title: "Assistants",
+    description:
+      "Access keys for an assistant that uses Sprint Tracker over MCP on its own. Choose what each key may do, and revoke it any time.",
+  },
 ];
 
 export default async function SettingsPage() {
