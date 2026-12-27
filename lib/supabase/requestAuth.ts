@@ -12,9 +12,15 @@ import type { AppUser } from "./server";
  * That lets MCP tools reuse the app's own Server Actions unchanged.
  */
 export type BearerContext = {
+  /** A Supabase user JWT: the OAuth session's, or one minted for a personal key's owner. */
   token: string;
   user: AppUser;
   timeZone: string;
+  /**
+   * What the caller may do. `null` for an OAuth session (every tool); a
+   * personal key's scopes otherwise (see lib/mcp/tokens.ts).
+   */
+  scopes: string[] | null;
 };
 
 const storage = new AsyncLocalStorage<BearerContext>();

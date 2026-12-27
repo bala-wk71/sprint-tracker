@@ -1266,6 +1266,34 @@ export type Database = {
           },
         ]
       }
+      mcp_tokens: {
+        Row: {
+          id: string
+          owner_id: string
+          name: string
+          token_hash: string
+          token_prefix: string
+          scopes: string[]
+          last_used_at: string | null
+          revoked_at: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          owner_id: string
+          name: string
+          token_hash: string
+          token_prefix: string
+          scopes?: string[]
+          last_used_at?: string | null
+          revoked_at?: string | null
+          created_at?: string
+        }
+        Update: {
+          revoked_at?: string | null
+        }
+        Relationships: []
+      }
       note_pages: {
         Row: {
           id: string
@@ -2424,6 +2452,10 @@ export type Database = {
       gamification_stats: { Args: Record<string, never>; Returns: Json }
       day_is_tracked: { Args: { d: string }; Returns: boolean }
       kiss_bank_state: { Args: Record<string, never>; Returns: Json }
+      mcp_token_owner: {
+        Args: { p_token_hash: string }
+        Returns: { token_id: string; owner_id: string; scopes: string[] }[]
+      }
       kiss_claim: { Args: Record<string, never>; Returns: Json }
       kiss_use_wish: { Args: { p_slot: number; p_text: string }; Returns: Json }
       craft_set_tick: {
