@@ -141,7 +141,8 @@ export function registerReadTools(server: McpServer) {
         const parent = byId.get(g.id)?.parent_id;
         return !parent || !ids.includes(parent);
       });
-      return ok(`${total} active goal(s):`, shown.map((g) => {
+      const more = total > goals.length ? ` (showing the first ${goals.length})` : "";
+      return ok(`${shown.length} active goal(s)${more}:`, shown.map((g) => {
         const row = byId.get(g.id);
         const rolled = rollups.get(g.id);
         const expected = row ? expectedByDate(row.start_date, row.target_date, todayIso) : null;
@@ -164,9 +165,9 @@ export function registerReadTools(server: McpServer) {
             title: m.title,
             status: m.status,
             weight: m.weight,
-            progress_pct: m.progress == null ? null : Math.round(m.progress * 100),
+            progress_pct: m.status === "done" ? 100 : m.progress == null ? null : Math.round(m.progress * 100),
             pace: m.pace,
-            label: m.label,
+            label: m.status === "done" ? "Done" : m.label,
             next_step: m.nextStep || null,
             target_date: m.targetDate,
           })),
